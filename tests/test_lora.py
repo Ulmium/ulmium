@@ -103,6 +103,19 @@ def test_alpha_in_metadata(flux, tmp_path):
     assert off(product(flux, Q), a * 4) < 1e-6 and off(product(flux, "proj_out"), b * 3) < 1e-6
 
 
+def test_warns_about_reference_videos(flux, tmp_path, capsys):
+    file = Lora()
+    change = file.add(Q, DIM, DIM)
+    lora.add([file.write(tmp_path / "plain.safetensors")], [flux], lora.FLUX2)
+    assert not capsys.readouterr().err
+    path = file.write(tmp_path / "guided.safetensors", reference_downscale_factor="2")
+    lora.add([path], [flux], lora.FLUX2)
+    err = capsys.readouterr().err
+    assert err.count("reference video") == 1 and str(path) in err
+    # It is added all the same.
+    assert len(flux.added[Q]) == 2 and off(product(flux, Q), change * 2) < 1e-6
+
+
 def test_other_names_of_flux2(flux, tmp_path):
     file = Lora("lora_down.weight", "lora_up.weight")
     qkv = file.add("diffusion_model.double_blocks.0.txt_attn.qkv", 3 * DIM, DIM)

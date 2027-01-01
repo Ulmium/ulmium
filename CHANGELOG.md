@@ -3,7 +3,8 @@
 ## Unreleased
 
 - LoRAs for FLUX.2 klein, Z-Image-Turbo and LTX-2.3: `--lora FILE[:STRENGTH]` for `ulmium image` and
-  `ulmium video`, and `loras` in `ImageModel` and `VideoModel`
+  `ulmium video`, and `loras` in `ImageModel` and `VideoModel`. A LoRA made to follow a reference
+  video, such as an IC-LoRA of LTX-2.3, gives a warning, as Ulmium cannot take that video yet.
 - Changing images: `--image` for `ulmium image`, and `images` in `ImageModel.generate`. FLUX.2 klein
   looks at one or more images, and Z-Image-Turbo starts from one, with a `--strength`.
 - Videos that start from an image: `--image` for `ulmium video`, and `image` in

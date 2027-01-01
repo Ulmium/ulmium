@@ -5,6 +5,7 @@ They are added to the weights while a model loads, so a step takes as long as wi
 
 import json
 import re
+import sys
 from math import isfinite, sqrt
 from pathlib import Path
 
@@ -101,10 +102,13 @@ class Part:
         return up[self.rows] * np.float32(self.scale), down
 
 
-def _strengths(path):
-    """What the matrices of a file are multiplied by, given a name and a rank, if it says that."""
+def _metadata(path):
     with open(path, "rb") as f:
-        about = json.loads(f.read(int.from_bytes(f.read(8), "little"))).get("__metadata__") or {}
+        return json.loads(f.read(int.from_bytes(f.read(8), "little"))).get("__metadata__") or {}
+
+
+def _strengths(about):
+    """What the matrices of a file are multiplied by, given a name and a rank, if it says that."""
     try:
         raw = json.loads(about.get("lora_adapter_metadata") or "{}")
     except ValueError:
@@ -149,7 +153,7 @@ def add(loras, checkpoints, names):
                 return [places[found.expand(x)] for x in to]
         return None
 
-    added = []
+    added, guided = [], []
     for lora in loras:
         given, strength = (lora, 1.0) if isinstance(lora, (str, Path)) else lora
         if not isfinite(strength):
@@ -186,7 +190,10 @@ def add(loras, checkpoints, names):
                 f"{given} does not fit this model. {len(lost)} of its {len({**pairs, **alphas})} "
                 f"parts match nothing: {_some(lost)}"
             )
-        scale_of, seen = _strengths(path), {}
+        about = _metadata(path)
+        if "reference_downscale_factor" in about:
+            guided.append(given)
+        scale_of, seen = _strengths(about), {}
         for name, pair in pairs.items():
             if len(pair) < 2:
                 raise EngineError(f"{given} has only one of the two matrices of {name}")
@@ -217,3 +224,9 @@ def add(loras, checkpoints, names):
                     added.append((checkpoint, x, part))
     for checkpoint, name, part in added:
         checkpoint.added.setdefault(name, []).append(part)
+    for given in guided:
+        print(
+            f"ulmium: {given} was made to follow a reference video, which Ulmium cannot take yet, "
+            "so the result will not follow one",
+            file=sys.stderr,
+        )
