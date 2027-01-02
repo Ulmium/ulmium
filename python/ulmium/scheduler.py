@@ -93,6 +93,7 @@ class Request:
     types: list[int] | None = None  # of the tokens, for encoders that tell two texts apart
 
     output: list[int] = field(default_factory=list, init=False)
+    stop_tokens: int = field(default=0, init=False)  # 1 if a stop token, not in output, ended it
     vector: np.ndarray | None = field(default=None, init=False)
     score: float | None = field(default=None, init=False)
     finish_reason: str | None = field(default=None, init=False)
@@ -634,7 +635,7 @@ class Scheduler:
                 r.error, reason = str(error), "error"
                 break
             if token in r.stop_ids:
-                reason = "stop"
+                r.stop_tokens, reason = 1, "stop"
                 break
             new.append(token)
             if complete:
@@ -700,6 +701,7 @@ class Scheduler:
                 changed.append((r, []))
                 continue
             if token in r.stop_ids:
+                r.stop_tokens = 1
                 self._finish(r, "stop")
                 changed.append((r, []))
                 continue

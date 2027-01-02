@@ -93,6 +93,9 @@ curl http://localhost:8000/v1/chat/completions -H "Content-Type: application/jso
 }'
 ```
 
+In `usage`, `completion_tokens` includes the stop token that ends an answer, which is not part of the
+text.
+
 From Python:
 
 ```python

@@ -435,6 +435,20 @@ def test_server_returns_calls(ask):
     assert choice["finish_reason"] == "stop"
 
 
+def test_usage_counts_the_stop_token(ask, texts):  # noqa: F811
+    """Like vLLM and mlx-lm do. With max_tokens, an answer can end without one."""
+    size = len(texts("qwen").encode(ANSWER))
+    options = {"stream": True, "stream_options": {"include_usage": True}}
+    counts = []
+    for more in ({}, {"max_tokens": 3}):
+        whole = ask(ANSWER, **more).json()["usage"]
+        last = ask(ANSWER, **more, **options).text.strip().split("\n\n")[-2]
+        assert json.loads(last[6:])["usage"] == whole
+        assert whole["total_tokens"] == whole["prompt_tokens"] + whole["completion_tokens"]
+        counts.append(whole["completion_tokens"])
+    assert counts == [size + 1, 3]
+
+
 def test_server_streams_calls(ask):
     lines = ask(ANSWER + "\n" + ANSWER[ANSWER.index("<tool") :], stream=True).text
     events = [json.loads(line[6:]) for line in lines.strip().split("\n\n")[:-1]]

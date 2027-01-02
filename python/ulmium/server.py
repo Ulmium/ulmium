@@ -312,10 +312,11 @@ def create_app(scheduler, text, name: str, senses=None) -> Starlette:
         }
 
         def usage():
+            completion = len(request.output) + request.stop_tokens
             return {
                 "prompt_tokens": len(request.prompt),
-                "completion_tokens": len(request.output),
-                "total_tokens": len(request.prompt) + len(request.output),
+                "completion_tokens": completion,
+                "total_tokens": len(request.prompt) + completion,
                 "prompt_tokens_details": {"cached_tokens": request.cached_tokens},
             }
 
