@@ -504,10 +504,13 @@ files round the last matrix to 4 bits.
 - **Packed steps.** A step is a flat list of tokens from any mix of requests.
   Prompt and decode tokens run together without padding.
 - **Paged KV cache.** KV memory is split into 32-token blocks. Requests that start
-  with the same text share blocks, so a repeated system prompt is computed once. The cache
+  with the same text share blocks, so a repeated system prompt is computed once. Only full
+  blocks are shared, and at least one token of a prompt always runs again to give the next one.
+  So `cached_tokens` is 0 when a prompt of 32 tokens is repeated, and 32 with 33 tokens. The cache
   starts small and grows when requests need it. `--kv-gb` gives it a fixed size instead.
   Linear attention, as in Qwen3.5, has a state per request. Copies of it are kept at the
-  end of prompts and after common starts, if there is memory for them.
+  end of prompts and after common starts, if there is memory for them, so these models may
+  reuse less.
 - **8-bit prompt math.** On chips with neural accelerators, prompts to 4-bit models are
   read with activations rounded to 8 bits. The weights stay exact. In our tests this made
   perplexity 0.1 to 0.2% worse. `--no-int8` turns it off.

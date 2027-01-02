@@ -315,6 +315,22 @@ def test_prefix_is_reused():
     assert again.output == expected(again.prompt, 1)
 
 
+@pytest.mark.parametrize(
+    "length, cached", [(31, 0), (32, 0), (33, 32), (63, 32), (64, 32), (65, 64)]
+)
+def test_cached_tokens_are_those_not_computed(length, cached):
+    """Only full blocks are reused, and never the last token."""
+    model = FakeModel(block_tokens=32)
+    scheduler = Scheduler(model)
+    prompt = list(range(length))
+    for reused in (0, cached):
+        model.fed = 0
+        request = Request(prompt, 1)
+        run(scheduler, [request])
+        assert request.cached_tokens == reused and model.fed == length - reused
+        assert request.output == expected(prompt, 1)
+
+
 def with_images(parts, max_tokens=1):
     """A request from tokens, from lists of tokens that stand for the vectors of an image and from
     tuples of those for a sound, and all of the tokens."""
