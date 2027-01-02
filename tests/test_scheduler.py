@@ -546,8 +546,11 @@ def test_stop_token_ends_the_request():
     r = Request(prompt, 10, stop_ids=frozenset([want[at]]))
     scheduler = Scheduler(FakeModel())
     run(scheduler, [r])
-    assert r.output == want[:at] and r.finish_reason == "stop"
+    assert r.output == want[:at] and r.finish_reason == "stop" and r.stop_tokens == 1
     assert_no_leak(scheduler)
+    r = Request(prompt, at, stop_ids=frozenset([want[at]]))  # ends right before it
+    run(scheduler, [r])
+    assert r.output == want[:at] and r.finish_reason == "length" and r.stop_tokens == 0
 
 
 def test_cancel_frees_blocks():
@@ -904,6 +907,7 @@ def test_guesses_change_nothing(seed):
     for r, want in requests:
         want = want[: r.max_tokens]
         assert r.output == streamed[id(r)] == want
+        assert r.stop_tokens == (r.finish_reason == "stop")
     assert (scheduler.accepted > 0) == (model.config.max_outputs > 1)
     assert not draft.flight and draft.config.blocks <= 16
     assert_no_leak(scheduler)

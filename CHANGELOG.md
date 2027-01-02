@@ -34,6 +34,8 @@
 - Reranking with Qwen3-Reranker, and with BERT and RoBERTa models such as bge-reranker-v2-m3, through
   `/v1/rerank` or `LLM.rerank`
 - Chat and completion requests to a model that only makes embeddings get a clearer error.
+- `completion_tokens` in the server's `usage` now includes the stop token that ends an answer, as
+  with vLLM and mlx-lm.
 
 ## 0.2.0
 
